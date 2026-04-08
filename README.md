@@ -4,7 +4,7 @@
 
 ### Локальный ИИ, который учится по вашим книгам
 
-[![Python 3.9+](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://python.org)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Gradio](https://img.shields.io/badge/GUI-Gradio-orange.svg)](https://gradio.app)
 [![LLM](https://img.shields.io/badge/LLM-Qwen2.5-purple.svg)](https://huggingface.co/Qwen)
