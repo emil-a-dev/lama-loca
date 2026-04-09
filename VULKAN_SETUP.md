@@ -1,6 +1,6 @@
 # Памятка: установка и настройка Vulkan (Windows + Intel GPU) для локальных LLM
 
-> **Цель**: запуск Qwen2.5 (и других LLM) локально с ускорением на Intel Iris Xe / Arc через Vulkan backend (llama.cpp / llama-cpp-python / Lama Loca).
+> **Цель**: запуск Qwen2.5 (и других LLM) локально с ускорением на Intel Iris Xe / Arc через Vulkan backend (`llama.cpp` / `llama-cpp-python` / Lama Loca).
 
 ---
 
@@ -11,61 +11,57 @@
 | ОС       | Windows 10 64-bit (21H2+)          | Windows 11 23H2+                 |
 | GPU      | Intel Iris Xe / UHD 7+ Gen         | Intel Arc A‑/B‑Series / Iris Xe |
 | RAM      | 8 GB                               | 16+ GB                           |
-| Python   | 3.11                               | 3.11+                            |
-| Драйвер  | Intel Graphics 101.6500+ с Vulkan  | Последний WHQL с сайта Intel    |
+| Python   | 3.11                               | 3.11 (отдельное venv)           |
+| Драйвер  | Intel Graphics с поддержкой Vulkan | Последний WHQL с сайта Intel    |
 
 ---
 
-## 2. Обновление драйвера Intel GPU (включая Vulkan)
+## 2. Драйвер Intel GPU
 
-1. Откройте страницу драйвера Intel Arc & Iris Xe Graphics (Windows).  
-2. Скачайте последний WHQL‑драйвер под вашу версию Windows (x64).  
-3. Запустите установщик, выберите **«Полная установка»** (Vulkan runtime ставится вместе с драйвером).  
-4. Дождитесь завершения и перезагрузите ПК.
+1. Скачать последний WHQL‑драйвер **Intel Arc & Iris Xe Graphics** с сайта Intel.  
+2. Установить с опцией **«Полная установка»** (Vulkan runtime входит в состав).  
+3. Перезагрузить ПК.
 
-> Если стоит OEM‑драйвер, при отказе установки используйте ZIP‑версию драйвера и обновление через «Диспетчер устройств» → «Обновить драйвер» → «Выполнить поиск драйверов на этом компьютере».
-
----
-
-## 3. Установка Vulkan SDK (для проверки и сборки)
-
-SDK не обязателен для простого запуска готовых бинарей, но **нужен**, если:
-- собираете `llama.cpp` / `llama-cpp-python` с Vulkan;
-- хотите использовать `vulkaninfo` и другие утилиты.
-
-1. Скачайте Vulkan SDK с https://vulkan.lunarg.com.  
-2. Установите в путь без кириллицы, например:  
-   `C:\VulkanSDK\1.4.xxxxx\`  
-3. Убедитесь, что установщик добавил `Bin` и `Lib` в `PATH` / `LIB`.  
-   При необходимости добавьте вручную:
-   - `C:\VulkanSDK\1.4.xxxxx\Bin` → в PATH  
-   - `C:\VulkanSDK\1.4.xxxxx\Lib` → в LIB
+При проблемах с OEM‑драйвером — использовать ZIP‑версию и обновление через «Диспетчер устройств».
 
 ---
 
-## 4. Проверка Vulkan на Windows
+## 3. Установка Vulkan SDK
 
-Откройте PowerShell и выполните:
+Нужен для сборки и утилит (`vulkaninfo`, `glslc`).
+
+1. Скачать SDK с <https://vulkan.lunarg.com>.  
+2. Установить, например, в `C:\VulkanSDK\1.4.341.1\` (без кириллицы в пути).  
+3. Проверить/добавить в переменные среды:
+
+```bat
+set PATH=C:\VulkanSDK\1.4.341.1\Bin;%PATH%
+set LIB=C:\VulkanSDK\1.4.341.1\Lib
+```
+
+---
+
+## 4. Проверка Vulkan
+
+В PowerShell:
 
 ```powershell
 vulkaninfo | Select-String "GPU" -Context 0,3
 ```
 
-Ожидаемо:
-- команда выполняется без ошибок;
-- среди устройств есть `Intel(R) Iris(R) Xe Graphics` или `Intel(R) Arc(...)`;
-- выводится версия Vulkan 1.2+.
+Ожидаем:
 
-Если `vulkaninfo` «не найден»:
-- проверьте установку SDK;
-- закройте/откройте терминал после установки;
-- при необходимости переустановите драйвер Intel с опцией полной установки.
+- команда выполняется без ошибок;  
+- среди устройств есть `Intel(R) Iris(R) Xe Graphics` / `Intel(R) Arc(...)`;  
+- версия Vulkan 1.2+.
+
+Если `vulkaninfo` не найден — проверить PATH, переоткрыть терминал, при необходимости переустановить драйвер/SDK.
 
 ---
 
-## 5. Установка llama-cpp-python с поддержкой Vulkan
+## 5. Подготовка Python‑окружения
 
-### 5.1. Базовая установка Python‑окружения
+В корне проекта:
 
 ```powershell
 py -3.11 -m venv .venv
@@ -73,109 +69,122 @@ py -3.11 -m venv .venv
 pip install --upgrade pip
 ```
 
-### 5.2. Установка с Vulkan backend
+---
 
-Вариант через pip (если есть готовые колёса с Vulkan):
+## 6. Клон и подготовка llama-cpp-python (из git)
 
-```powershell
-pip install llama-cpp-python[vulkan]
+Работаем в `C:\llama-cpp-python`, чтобы пути были короткими:
+
+```bat
+cd C:\
+git clone https://github.com/abetlen/llama-cpp-python.git
+cd C:\llama-cpp-python
+git submodule update --init --recursive
 ```
 
-Если требуется сборка из исходников:
-1. Убедитесь, что Vulkan SDK установлен и `vulkan-1.lib` доступен.  
-2. Установите CMake и компилятор (MSVC / Build Tools).  
-3. Соберите по инструкции проекта (llama.cpp / llama-cpp-python) с флагом Vulkan.
-
-Типичные ошибки:
-- `vulkan-1.lib not found` → добавить путь `C:\VulkanSDK\1.4.xxxxx\Lib` в LIB / CMAKE_PREFIX_PATH.  
-- ошибки `glslc` → убедиться, что `glslc.exe` из SDK в PATH.
+После этого в `vendor\llama.cpp` должен быть `CMakeLists.txt` и подкаталоги `ggml`, `tools\mtmd` и т.п.
 
 ---
 
-## 6. Загрузка модели Qwen2.5 в формате GGUF (репозиторий bartowski)
+## 7. Переменные окружения для сборки с Vulkan
 
-Рекомендуется использовать единый GGUF‑файл из репозитория `bartowski` (под llama.cpp / Vulkan).
+Все команды — в **x64 Native Tools Command Prompt for VS 2022**.
 
-Пример команды (как мы использовали в проекте):
+```bat
+cd C:\llama-cpp-python
 
-```powershell
-hf download bartowski/Qwen2.5-7B-Instruct-GGUF `
-"Qwen2.5-7B-Instruct-Q4_K_M.gguf" `
---local-dir models `
---local-dir-use-symlinks False
+mkdir C:\t 
+set TEMP=C:\t
+set TMP=C:\t
 
-Rename-Item models\Qwen2.5-7B-Instruct-Q4_K_M.gguf models\model.gguf
+set VULKAN_SDK=C:\VulkanSDK\1.4.341.1
+set VK_SDK_PATH=C:\VulkanSDK\1.4.341.1
+set LIB=C:\VulkanSDK\1.4.341.1\Lib
+
+set CMAKE_ARGS=-DGGML_VULKAN=on
+
+echo %CMAKE_ARGS%
 ```
 
-> При недостатке памяти можно взять 3B‑вариант или более агрессивную квантизацию (Q3 / Q4\_0).
+Важно: имя переменной **без пробелов**, значение — одна строка без лишних кавычек.
 
 ---
 
-## 7. Запуск LLM с Vulkan (пример для Lama Loca / llama.cpp)
+## 8. Сборка и установка llama-cpp-python
 
-### 7.1. Быстрый тест backend’а
+В том же окне:
 
-Если есть бинарь `main` / `llama-vulkan`:
-
-```powershell
-.\main.exe --model models\model.gguf --n-predict 32 --prompt "Привет, кто ты?" --vulkan
+```bat
+pip uninstall -y llama-cpp-python
+pip install . --no-cache-dir
 ```
 
-Признаки успеха:
-- в логе есть строка наподобие  
-  `ggml_vulkan: Using Intel(R) Iris(R) Xe Graphics`  
-- модель не падает по OOM, выдаёт ответ.
+Признаки корректной конфигурации CMake:
 
-### 7.2. Пример запуска проекта с GUI (lama-loca / Study AI Assistant)
+- присутствуют строки `Found Vulkan: ... Vulkan found` и `Including Vulkan backend`;  
+- нет ошибок с путями вида `C:/llama-cpp-python/VulkanSDK...Include`.
+
+В конце установки — `Successfully built ...` и `Successfully installed llama_cpp_python-...`.
+
+---
+
+## 9. Загрузка модели Qwen2.5 в формате GGUF
+
+Пример для Qwen2.5‑14B Instruct (Q4_K_M):
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
-python main.py
+hf download bartowski/Qwen2.5-14B-Instruct-GGUF `
+"Qwen2.5-14B-Instruct-Q4_K_M.gguf" `
+--local-dir models
+
+Rename-Item models\Qwen2.5-14B-Instruct-Q4_K_M.gguf models\model.gguf
 ```
 
-Ожидаемо:
-- в консоли — строка про использование Vulkan и Intel GPU;
-- открывается браузер на `http://localhost:7860`;
-- модель отвечает на запросы.
+Параметр `--local-dir-use-symlinks False` устарел и больше не нужен.
+
+При загрузке модели (`verbose=True`) в логе должны быть метаданные:
+
+- `general.name = Qwen2.5 14B Instruct`;  
+- `file type = Q4_K - Medium`;  
+- `file size ≈ 8.37 GiB (4.87 BPW)`.
 
 ---
 
-## 8. Настройки производительности для Intel Iris Xe / Arc
+## 10. Проверка работы Vulkan в Python
 
-Основные параметры (в `config.py` или CLI проекта):
+Минимальный пример:
 
-- `LLM_N_THREADS` — 4–8 (по числу ядер / потоков CPU).  
-- `LLM_N_BATCH` — 64–128 (больше — быстрее, но выше расход памяти).  
-- `LLM_GPU_LAYERS` — число слоёв на GPU (зависит от VRAM / iGPU‑RAM):  
-  - Iris Xe: 15–25 слоёв;  
-  - Arc A770: 30+ слоёв.  
-- `LLM_CONTEXT_SIZE` — 4096–8192 токенов для умеренной нагрузки.
+```python
+from llama_cpp import Llama
 
-При нехватке памяти:
-- уменьшите `LLM_GPU_LAYERS`;  
-- уменьшите `LLM_CONTEXT_SIZE`;  
-- используйте меньшую модель (3B / более сильная квантизация).
+llm = Llama(
+    model_path=r"C:\Users\petri\MyPrograms\lama-loca-vulkan\models\model.gguf",
+    n_ctx=4096,
+    n_gpu_layers=50,
+    n_threads=8,
+    verbose=True,
+)
+```
+
+В начале вывода должны появиться строки:
+
+- `ggml_vulkan: Found ... Vulkan devices:`  
+- строка с `Intel(R) Iris(R) Xe Graphics ...`;  
+- `llama_context: enumerating backends` и `llama_context: backend_ptrs.size() = 2`;  
+- `sched_reserve:    Vulkan0 compute buffer size = ... MiB` и `Vulkan_Host ...`.
+
+Это означает, что Vulkan‑backend активен и реально резервирует буферы на GPU.
+
+Если этих строк нет и все слои `assigned to device CPU`, значит используется CPU‑сборка.
 
 ---
 
-## 9. Типичные проблемы и решения
+## 11. Типичные проблемы
 
-| Проблема                               | Причина / Решение                                                                                  |
-|----------------------------------------|-----------------------------------------------------------------------------------------------------|
-| `vulkaninfo` отсутствует               | Не установлен/не в PATH Vulkan SDK → переустановка SDK / правка PATH                               |
-| LLM не видит Vulkan                    | llama-cpp собран без Vulkan или запускается без флага backend’a → пересборка / запуск с `--vulkan` |
-| Используется не Intel, а другая GPU    | В гибридных системах приоритет может перейти к другому адаптеру → настройка драйверов / backend’a  |
-| Out of memory при загрузке модели      | Слишком большая модель / много слоёв на GPU → меньшая модель, меньше `LLM_GPU_LAYERS`              |
-| Низкая скорость                        | Закрыть тяжёлые приложения, уменьшить контекст, настроить `LLM_N_BATCH`, обновить драйвер Intel    |
-
----
-
-## 10. Что хранить рядом с этой памяткой
-
-Рядом с `VULKAN_SETUP.md` в корне проекта рекомендуется держать:
-
-- `DRIVER_VERSION.txt` — текущая версия Intel драйвера и дата обновления.  
-- `MODEL_INFO.md` — список моделей (`model.gguf`, размер, тип квантизации).  
-- `RUN_NOTES.md` — ваши рабочие настройки (`LLM_GPU_LAYERS`, `CONTEXT_SIZE`, реальная скорость, поведение).  
-
-С такой связкой всегда понятно, на какой конфигурации что именно работало.
+| Проблема                                            | Причина / решение                                                                                     |
+|-----------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| `vulkaninfo` не найден                             | SDK не установлен или не в PATH → добавить `Bin` в PATH или переустановить SDK                        |
+| CMake ищет `C:/llama-cpp-python/VulkanSDK...Include`| Старые/кривые переменные → явно задать `VULKAN_SDK`, `CMAKE_ARGS`, пересобрать                        |
+| В логе нет `ggml_vulkan`                           | Используется CPU‑сборка или не включён `GGML_VULKAN=on` → пересборка из git                           |
+| Out of memory                                      | Слишком много слоёв на GPU или большой контекст → уменьшить `n_gpu_layers`, `n_ctx`, взять меньшую модель |
+| Скорость Vulkan ≈ CPU                              | Недостаточно слоёв на GPU или короткий тест → поднять `n_gpu_layers` и увеличить длину генерации      |
