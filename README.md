@@ -4,7 +4,7 @@
 
 ### Локальный ИИ, который учится по вашим книгам
 
-[![Python 3.9+](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://python.org)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Gradio](https://img.shields.io/badge/GUI-Gradio-orange.svg)](https://gradio.app)
 [![LLM](https://img.shields.io/badge/LLM-Qwen2.5-purple.svg)](https://huggingface.co/Qwen)
@@ -31,44 +31,34 @@
 
 ---
 
-## 🏗️ Архитектура
-
 ```
-  📚 Книги (PDF / EPUB / DOCX / TXT / FB2 / HTML / MD)
-         │
-         ▼
-  ┌──────────────┐
-  │  📄 Парсер   │   Загрузка и извлечение текста
-  └──────┬───────┘
-         ▼
-  ┌──────────────┐
-  │  ✂️ Чанкинг  │   Разбиение на фрагменты (1500 символов, overlap 300)
-  └──────┬───────┘
-         ▼
-  ┌──────────────┐
-  │  🧠 E5-Large │   Мультиязычные эмбеддинги (intfloat/multilingual-e5-large)
-  └──────┬───────┘
-         ▼
-  ┌──────────────┐
-  │  💾 ChromaDB │   Персистентная векторная база данных
-  └──────┬───────┘
-         │
-    Запрос пользователя ──────────────┐
-         │                            │
-         ▼                            ▼
-  ┌──────────────┐           ┌──────────────┐
-  │  🔍 Поиск    │  Top-15   │  🎯 Reranker │  Cross-Encoder → Top-8
-  └──────┬───────┘           └──────┬───────┘
-         │                          │
-         └──────────┬───────────────┘
-                    ▼
-             ┌──────────────┐
-             │  🤖 LLM      │   Qwen2.5 (до 32B), контекст 32K
-             └──────┬───────┘
-                    ▼
-             ┌──────────────┐
-             │  📁 Экспорт  │   DOCX / PPTX / Markdown
-             └──────────────┘
+## 🏗️ Архитектура
+📚 Книги (PDF|EPUB|DOCX|TXT|FB2|HTML|MD)
+│
+▼
+📄 Парсер → извлечение текста
+│
+▼
+✂️ Чанкинг → 1500 символов, overlap 300
+│
+▼
+🧠 E5-Large → multilingual эмбеддинги
+│
+▼
+💾 ChromaDB → векторное хранилище
+│
+├─ ❓ Запрос пользователя
+▼
+🔍 Поиск → Top-15 (dense)
+│
+▼
+🎯 Reranker → Cross-Encoder → Top-8
+│
+▼
+🤖 LLM → Qwen2.5 (≤32B, 32K context)
+│
+▼
+📁 Экспорт → DOCX / PPTX / Markdown
 ```
 
 ---

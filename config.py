@@ -21,8 +21,8 @@ LLM_MAX_TOKENS = 4096          # длинные ответы
 LLM_TEMPERATURE = 0.3          # точность
 LLM_TOP_P = 0.9
 LLM_REPEAT_PENALTY = 1.15
-LLM_GPU_LAYERS = -1            # -1 = ВСЕ на GPU; 0 = только CPU
-LLM_N_THREADS = None            # None = авто
+LLM_GPU_LAYERS = 50            # -1 = ВСЕ на GPU; 0 = только CPU
+LLM_N_THREADS = 8              # None = авто
 LLM_N_BATCH = 512
 
 # ======================================================================
